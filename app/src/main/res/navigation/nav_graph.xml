@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/messageFragment">
+
+    <!-- 消息 -->
+    <fragment
+        android:id="@+id/messageFragment"
+        android:name="com.chat.app.ui.message.MessageFragment"
+        android:label="@string/nav_message" />
+
+    <!-- 通讯录 -->
+    <fragment
+        android:id="@+id/contactsFragment"
+        android:name="com.chat.app.ui.contacts.ContactsFragment"
+        android:label="@string/nav_contacts" />
+
+    <!-- 发现 -->
+    <fragment
+        android:id="@+id/discoverFragment"
+        android:name="com.chat.app.ui.discover.DiscoverFragment"
+        android:label="@string/nav_discover" />
+
+    <!-- 我的 -->
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.chat.app.ui.profile.ProfileFragment"
+        android:label="@string/nav_profile" />
+
+</navigation>

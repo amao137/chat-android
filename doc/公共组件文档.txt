@@ -1,0 +1,610 @@
+聊天客户端公共组件文档
+============================
+版本：v1.0
+日期：2026-03-31
+
+==========================================================
+一、基础类 (Base)
+==========================================================
+
+----------------------------------------------------------
+1.1 BaseActivity
+----------------------------------------------------------
+
+位置：common/base/BaseActivity.kt
+说明：Activity基类，封装ViewBinding和生命周期
+
+// 使用示例
+class LoginActivity : BaseActivity<ActivityLoginBinding>() {
+    
+    override fun createBinding(inflater: LayoutInflater) = 
+        ActivityLoginBinding.inflate(inflater)
+    
+    override fun initViews() {
+        // 初始化视图
+    }
+    
+    override fun initListeners() {
+        // 设置监听
+    }
+    
+    override fun observeData() {
+        // 观察数据
+    }
+}
+
+----------------------------------------------------------
+1.2 BaseFragment
+----------------------------------------------------------
+
+位置：common/base/BaseFragment.kt
+说明：Fragment基类，自动管理ViewBinding生命周期
+
+// 使用示例
+class MessageFragment : BaseFragment<FragmentMessageBinding>() {
+    
+    override fun createBinding(inflater: LayoutInflater, container: ViewGroup?) =
+        FragmentMessageBinding.inflate(inflater, container, false)
+    
+    override fun initViews() {
+        // 初始化视图
+    }
+}
+
+----------------------------------------------------------
+1.3 BaseViewModel
+----------------------------------------------------------
+
+位置：common/base/BaseViewModel.kt
+说明：ViewModel基类，提供协程管理和状态管理
+
+class LoginViewModel(app: Application) : BaseViewModel(app) {
+    
+    fun login(username: String, password: String) {
+        launchWithLoading {
+            val result = repository.login(username, password)
+            // 处理结果
+        }
+    }
+}
+
+// 功能列表：
+// - loading: LiveData<Boolean>     加载状态
+// - error: LiveData<String>        错误信息
+// - toast: LiveData<String>        Toast消息
+// - launch {}                      启动协程
+// - launchWithLoading {}           带加载状态的协程
+
+==========================================================
+二、网络层 (Network)
+==========================================================
+
+----------------------------------------------------------
+2.1 ApiResponse
+----------------------------------------------------------
+
+位置：common/network/ApiResponse.kt
+说明：统一API响应体
+
+@Serializable
+data class ApiResponse<T>(
+    val code: Int,        // 响应码
+    val message: String,  // 响应消息
+    val data: T?          // 响应数据
+)
+
+// 响应码常量
+SUCCESS = 200           // 成功
+ERROR_TOKEN_EXPIRED = 401  // Token过期
+ERROR_FORBIDDEN = 403      // 禁止访问
+ERROR_SERVER = 500         // 服务器错误
+
+----------------------------------------------------------
+2.2 NetworkResult
+----------------------------------------------------------
+
+位置：common/network/NetworkResult.kt
+说明：网络请求结果封装
+
+sealed class NetworkResult<out T> {
+    data class Success<T>(val data: T)      // 成功
+    data class Error(val code: Int, ...)    // 错误
+    data class Exception(val throwable: ...) // 异常
+}
+
+// 使用示例
+result.onSuccess { data ->
+    // 处理成功
+}.onError { code, message ->
+    // 处理错误
+}.onException { throwable ->
+    // 处理异常
+}
+
+----------------------------------------------------------
+2.3 NetworkClient
+----------------------------------------------------------
+
+位置：common/network/NetworkClient.kt
+说明：网络客户端管理
+
+// 获取Retrofit实例
+NetworkClient.getRetrofit()
+
+// 获取OkHttpClient实例
+NetworkClient.getOkHttpClient()
+
+// 创建API服务
+val userApi = NetworkClient.createService(UserApi::class.java)
+
+// 设置Token提供者
+NetworkClient.setTokenProvider { userManager.getToken() }
+
+// 设置Token过期处理器
+NetworkClient.setTokenExpiredHandler { 
+    // 跳转登录页
+}
+
+----------------------------------------------------------
+2.4 网络扩展函数
+----------------------------------------------------------
+
+位置：common/network/NetworkExt.kt
+
+// 安全API调用
+suspend fun <T> safeApiCall(
+    block: suspend () -> Response<ApiResponse<T>>
+): NetworkResult<T>
+
+// 使用示例
+val result = safeApiCall { userApi.login(request) }
+
+==========================================================
+三、图片加载 (Image)
+==========================================================
+
+----------------------------------------------------------
+3.1 ImageLoader
+----------------------------------------------------------
+
+位置：common/image/ImageLoader.kt
+说明：基于Coil封装的图片加载工具
+
+// 加载普通图片
+ImageLoader.load(imageView, url)
+
+// 加载头像（圆形）
+ImageLoader.loadAvatar(imageView, url)
+
+// 加载圆角图片
+ImageLoader.loadRounded(imageView, url, radius = 8)
+
+// 带回调加载
+ImageLoader.loadWithCallback(imageView, url,
+    onSuccess = { /* 成功 */ },
+    onError = { /* 失败 */ }
+)
+
+// 加载SVG图片
+ImageLoader.loadSvg(imageView, url)
+
+// 清除缓存
+ImageLoader.clearCache(context)
+ImageLoader.clearDiskCache(context)
+
+// 预加载
+ImageLoader.preload(context, url)
+
+----------------------------------------------------------
+3.2 ImageView扩展函数
+----------------------------------------------------------
+
+// 直接调用扩展函数
+imageView.loadImage(url)
+imageView.loadAvatar(url)
+imageView.loadRounded(url, radius = 8)
+
+----------------------------------------------------------
+3.3 RoundedCornersTransformation
+----------------------------------------------------------
+
+位置：common/image/RoundedCornersTransformation.kt
+说明：圆角图片转换器
+
+// Coil会自动应用圆角
+ImageLoader.loadRounded(imageView, url, radius = 12)
+
+==========================================================
+四、工具类 (Utils)
+==========================================================
+
+----------------------------------------------------------
+4.1 StringUtils
+----------------------------------------------------------
+
+位置：common/utils/StringUtils.kt
+
+// 判空
+StringUtils.isEmpty(str)
+StringUtils.isNotEmpty(str)
+StringUtils.safeString(str, default = "")
+
+// 验证
+StringUtils.isMobile("13800138000")    // 手机号
+StringUtils.isEmail("test@example.com") // 邮箱
+StringUtils.isUsername("user123")       // 用户名
+StringUtils.isPassword("123456")        // 密码
+StringUtils.isNickname("昵称")          // 昵称
+
+// 加密
+StringUtils.md5("input")
+StringUtils.sha256("input")
+StringUtils.base64Encode("input")
+StringUtils.base64Decode("input")
+
+// 格式化
+StringUtils.truncate("长文本", 10)      // 截断
+StringUtils.hideMobile("13800138000")  // 隐藏手机号
+StringUtils.hideEmail("test@example.com") // 隐藏邮箱
+
+// 生成
+StringUtils.randomString(16)           // 随机字符串
+
+----------------------------------------------------------
+4.2 TimeUtils
+----------------------------------------------------------
+
+位置：common/utils/TimeUtils.kt
+
+// 格式化
+TimeUtils.format(timestamp, "yyyy-MM-dd HH:mm")
+TimeUtils.parse(dateString, "yyyy-MM-dd")
+
+// 获取
+TimeUtils.now()                        // 当前时间戳
+TimeUtils.getTodayStart()              // 今天开始
+TimeUtils.getTodayEnd()                // 今天结束
+
+// 判断
+TimeUtils.isToday(timestamp)
+TimeUtils.isYesterday(timestamp)
+
+// 聊天专用
+TimeUtils.formatChatTime(timestamp)        // 聊天时间
+TimeUtils.formatConversationTime(timestamp) // 会话时间
+TimeUtils.formatRelativeTime(timestamp)     // 相对时间
+
+----------------------------------------------------------
+4.3 UIUtils
+----------------------------------------------------------
+
+位置：common/utils/UIUtils.kt
+
+// 单位转换
+UIUtils.dp2px(16f)                     // dp转px
+UIUtils.sp2px(14f)                     // sp转px
+UIUtils.px2dp(48f)                     // px转dp
+
+// 屏幕
+UIUtils.getScreenWidth(context)
+UIUtils.getScreenHeight(context)
+UIUtils.getStatusBarHeight(context)
+UIUtils.getNavigationBarHeight(context)
+
+// 键盘
+UIUtils.showSoftKeyboard(view)
+UIUtils.hideSoftKeyboard(activity)
+UIUtils.toggleSoftKeyboard(context)
+
+// Toast
+UIUtils.showToast(context, "消息")
+UIUtils.showToastLong(context, "长消息")
+
+// View
+UIUtils.setViewVisible(view, true)
+UIUtils.isViewVisible(view)
+
+----------------------------------------------------------
+4.4 SPUtils
+----------------------------------------------------------
+
+位置：common/utils/SPUtils.kt
+
+// 初始化（在Application中）
+SPUtils.init(context)
+
+// 存储数据
+SPUtils.put("key", "value")
+SPUtils.put("key", 123)
+SPUtils.put("key", true)
+
+// 获取数据
+SPUtils.getString("key", default = "")
+SPUtils.getInt("key", default = 0)
+SPUtils.getBoolean("key", default = false)
+
+// 其他操作
+SPUtils.contains("key")
+SPUtils.remove("key")
+SPUtils.clear()
+
+// 常用Key常量
+SPUtils.Keys.TOKEN
+SPUtils.Keys.USER_ID
+SPUtils.Keys.USER_INFO
+SPUtils.Keys.IS_LOGIN
+
+----------------------------------------------------------
+4.5 PermissionUtils
+----------------------------------------------------------
+
+位置：common/utils/PermissionUtils.kt
+
+// 权限常量
+PermissionUtils.BASIC_PERMISSIONS      // 基础权限
+PermissionUtils.STORAGE_PERMISSIONS    // 存储权限
+PermissionUtils.CAMERA_PERMISSIONS     // 相机权限
+PermissionUtils.RECORD_PERMISSIONS     // 录音权限
+PermissionUtils.LOCATION_PERMISSIONS   // 位置权限
+
+// 检查权限
+PermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
+PermissionUtils.hasPermissions(context, arrayOf(...))
+
+// 请求权限
+PermissionUtils.requestPermissions(activity, permissions, requestCode)
+
+// 获取被拒绝的权限
+PermissionUtils.getDeniedPermissions(context, permissions)
+
+----------------------------------------------------------
+4.6 JsonUtils
+----------------------------------------------------------
+
+位置：common/utils/JsonUtils.kt
+
+// 对象转JSON
+val json = JsonUtils.toJson(user)
+
+// JSON转对象
+val user = JsonUtils.fromJson<UserInfo>(json)
+
+// 安全转换（失败返回null）
+val user = JsonUtils.fromJsonSafely<UserInfo>(json)
+
+// 格式化输出
+val prettyJson = JsonUtils.toJsonPretty(user)
+
+==========================================================
+五、事件总线 (Event)
+==========================================================
+
+----------------------------------------------------------
+5.1 EventBus
+----------------------------------------------------------
+
+位置：common/event/EventBus.kt
+说明：基于LiveData的事件总线
+
+// 发送事件
+EventBus.post(UserEvent.LoginSuccess(userId))
+
+// 订阅事件
+EventBus.observe(this, UserEvent.LoginSuccess::class.java) { event ->
+    // 处理事件
+}
+
+// 粘性事件（接收最近一次事件）
+EventBus.observeSticky(this, UserEvent.LoginSuccess::class.java) { event ->
+    // 处理事件
+}
+
+// 扩展函数
+postEvent(UserEvent.LoginSuccess(userId))
+observeEvent<UserEvent.LoginSuccess> { event ->
+    // 处理事件
+}
+
+----------------------------------------------------------
+5.2 事件定义
+----------------------------------------------------------
+
+位置：common/event/Events.kt
+
+// WebSocket事件
+sealed class WsEvent {
+    object Connected
+    object Disconnected
+    data class Reconnecting(val count: Int)
+    object ReconnectFailed
+    object LoginSuccess
+    data class MessageReceived(val message: Any)
+    data class UserStatusChanged(val data: Any?)
+}
+
+// 用户事件
+sealed class UserEvent {
+    data class LoginSuccess(val userId: Long)
+    object Logout
+    data class UserInfoUpdated(val userInfo: Any)
+}
+
+// 消息事件
+sealed class MessageEvent {
+    data class NewMessage(val message: Any)
+    data class MessageRead(val conversationId: Long, val msgId: Long)
+    data class MessageRecalled(val msgId: Long)
+}
+
+// 会话事件
+sealed class ConversationEvent {
+    data class Updated(val conversationId: Long)
+    data class UnreadCountChanged(val conversationId: Long, val count: Int)
+}
+
+==========================================================
+六、推送模块 (Push)
+==========================================================
+
+----------------------------------------------------------
+6.1 WebSocketManager
+----------------------------------------------------------
+
+位置：common/push/WebSocketManager.kt
+
+// 初始化
+WebSocketManager.getInstance().init()
+
+// 连接
+WebSocketManager.getInstance().connect()
+
+// 断开连接
+WebSocketManager.getInstance().disconnect()
+
+// 发送消息
+WebSocketManager.getInstance().sendMessage(message)
+
+// 获取连接状态
+WebSocketManager.getInstance().isConnected()
+WebSocketManager.getInstance().getConnectState()
+
+// 添加消息监听
+WebSocketManager.getInstance().addMessageListener { message ->
+    // 处理消息
+}
+
+----------------------------------------------------------
+6.2 WsMessage
+----------------------------------------------------------
+
+位置：common/push/WsMessage.kt
+
+data class WsMessage(
+    val cmd: Int,        // 命令码
+    val data: Any?,      // 消息数据
+    val seq: Long?       // 序列号
+)
+
+// 命令码
+CMD_LOGIN = 1001           // 登录
+CMD_LOGIN_RESP = 1002      // 登录响应
+CMD_LOGOUT = 1003          // 登出
+CMD_HEARTBEAT = 1004       // 心跳
+CMD_HEARTBEAT_ACK = 1005   // 心跳响应
+CMD_SEND_MSG = 2001        // 发送消息
+CMD_SEND_MSG_ACK = 2002    // 发送消息响应
+CMD_RECV_MSG = 2003        // 接收消息
+
+// 创建消息
+WsMessage.createLogin(token)
+WsMessage.createHeartbeat()
+WsMessage.createSendMessage(toId, chatType, msgType, content)
+
+==========================================================
+七、路由模块 (Router)
+==========================================================
+
+----------------------------------------------------------
+7.1 Router
+----------------------------------------------------------
+
+位置：common/router/Router.kt
+
+// 注册路由
+Router.registerActivity(RoutePath.LOGIN, LoginActivity::class.java)
+
+// 导航
+Router.navigation(context, RoutePath.LOGIN)
+Router.navigation(context, RouteBuilder.create(RoutePath.CHAT)
+    .withLong("userId", 123)
+    .withString("name", "张三")
+)
+
+// 导航并等待结果
+Router.navigationForResult(activity, RoutePath.SELECT_CONTACT, requestCode)
+
+// 获取Fragment
+val fragment = Router.getFragment(RoutePath.MESSAGE)
+
+// 检查路由是否存在
+Router.hasPath(RoutePath.LOGIN)
+
+----------------------------------------------------------
+7.2 RouteBuilder
+----------------------------------------------------------
+
+位置：common/router/RouteBuilder.kt
+
+RouteBuilder.create(RoutePath.CHAT)
+    .withString("name", "张三")
+    .withLong("userId", 123)
+    .withBoolean("isGroup", false)
+    .withSerializable("user", userInfo)
+    .withParcelable("data", parcelable)
+    .withFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    .withClearTask()
+
+----------------------------------------------------------
+7.3 RoutePath
+----------------------------------------------------------
+
+位置：common/router/RoutePath.kt
+
+object RoutePath {
+    // 主页面
+    const val MAIN = "/main"
+    
+    // 消息模块
+    const val MESSAGE = "/message"
+    const val CHAT = "/message/chat"
+    
+    // 通讯录模块
+    const val CONTACTS = "/contacts"
+    const val FRIEND_DETAIL = "/contacts/friend_detail"
+    const val ADD_FRIEND = "/contacts/add_friend"
+    
+    // 登录注册
+    const val LOGIN = "/auth/login"
+    const val REGISTER = "/auth/register"
+    
+    // 个人中心
+    const val PROFILE = "/profile"
+    const val EDIT_PROFILE = "/profile/edit"
+    const val SETTINGS = "/profile/settings"
+}
+
+==========================================================
+八、状态管理 (Manager)
+==========================================================
+
+----------------------------------------------------------
+8.1 UserManager
+----------------------------------------------------------
+
+位置：manager/UserManager.kt
+
+// 注入
+@Inject lateinit var userManager: UserManager
+
+// 登录成功
+userManager.onLoginSuccess(token, user)
+
+// 获取用户信息
+userManager.getUserInfo()
+userManager.userId
+userManager.currentUser.collectAsStateWithLifecycle()
+
+// 检查登录状态
+userManager.checkLogin()
+userManager.isLoggedIn.collectAsStateWithLifecycle()
+
+// 获取Token
+userManager.getToken()
+
+// 退出登录
+userManager.logout()
+
+==========================================================
+文档修订历史
+==========================================================
+2026-03-31 v1.0 创建初稿

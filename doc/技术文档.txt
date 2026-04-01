@@ -1,0 +1,519 @@
+聊天客户端系统技术文档
+============================
+版本：v1.0
+日期：2026-03-31
+
+==========================================================
+一、技术选型
+==========================================================
+
+----------------------------------------------------------
+1.1 核心框架
+----------------------------------------------------------
+
+| 组件            | 选型                        | 版本        | 说明                    |
+|-----------------|-----------------------------|-------------|-------------------------|
+| 基础框架        | Android SDK                 | 34          | targetSdk               |
+| UI框架          | Jetpack Compose             | BOM 2024.02 | 声明式UI               |
+| 兼容UI          | ViewBinding + XML           | -           | 旧页面兼容              |
+| 编程语言        | Kotlin                      | 1.9.20      | 主流版本               |
+
+----------------------------------------------------------
+1.2 架构组件
+----------------------------------------------------------
+
+| 组件            | 选型                        | 版本        | 说明                    |
+|-----------------|-----------------------------|-------------|-------------------------|
+| 依赖注入        | Hilt                        | 2.48        | Google官方推荐          |
+| 导航            | Navigation Compose          | 2.7.6       | Compose导航             |
+| 生命周期        | Lifecycle                   | 2.6.2       | ViewModel + LiveData    |
+| 协程            | Kotlin Coroutines           | 1.7.3       | 异步处理                |
+
+----------------------------------------------------------
+1.3 网络与数据
+----------------------------------------------------------
+
+| 组件            | 选型                        | 版本        | 说明                    |
+|-----------------|-----------------------------|-------------|-------------------------|
+| 网络请求        | Retrofit                    | 2.9.0       | HTTP客户端              |
+| 网络层          | OkHttp                      | 4.12.0      | 底层网络库              |
+| 序列化          | Kotlin Serialization        | 1.6.2       | JSON序列化              |
+| 本地数据库      | Room                        | 2.6.1       | ORM框架                 |
+| 数据存储        | DataStore                   | 1.0.0       | 替代SharedPreferences   |
+| 图片加载        | Coil                        | 2.5.0       | Compose优先             |
+| 图片兼容        | Glide                       | 4.16.0      | 兼容旧代码              |
+| 音视频通话      | WebRTC                      | 121.0.0     | Google官方库            |
+
+----------------------------------------------------------
+1.4 开发工具
+----------------------------------------------------------
+
+| 工具            | 选型                        | 说明                    |
+|-----------------|-----------------------------|-------------------------|
+| JDK             | 17                          | LTS版本                 |
+| 构建工具        | Gradle 8.2 + KTS            | Kotlin DSL              |
+| IDE             | Android Studio              | 开发环境                |
+| 版本控制        | Git                         | 代码管理                |
+| 编译器插件      | KSP                         | 替代KAPT                |
+
+==========================================================
+二、系统架构
+==========================================================
+
+----------------------------------------------------------
+2.1 整体架构
+----------------------------------------------------------
+
+                          ┌─────────────────────────────────┐
+                          │           UI层                   │
+                          │   Activity / Fragment / Compose  │
+                          └───────────────┬─────────────────┘
+                                          │
+                                          ↓
+                          ┌─────────────────────────────────┐
+                          │        ViewModel层               │
+                          │   StateFlow / LiveData          │
+                          └───────────────┬─────────────────┘
+                                          │
+                                          ↓
+                          ┌─────────────────────────────────┐
+                          │        Repository层              │
+                          │   数据仓库，统一数据来源          │
+                          └───────────────┬─────────────────┘
+                                          │
+                     ┌────────────────────┼────────────────────┐
+                     ↓                    ↓                    ↓
+              ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+              │   Network    │     │   Database   │     │   DataStore  │
+              │   Retrofit   │     │    Room      │     │  本地存储     │
+              └──────────────┘     └──────────────┘     └──────────────┘
+
+----------------------------------------------------------
+2.2 模块划分
+----------------------------------------------------------
+
+chat-android/
+├── app/                          # 主模块
+│   ├── common/                   # 公共模块
+│   │   ├── base/                 # Base类
+│   │   ├── network/              # 网络层
+│   │   ├── image/                # 图片加载
+│   │   ├── utils/                # 工具类
+│   │   ├── event/                # 事件总线
+│   │   ├── push/                 # WebSocket推送
+│   │   ├── call/                 # 音视频通话
+│   │   │   ├── CallManager       # 通话管理
+│   │   │   ├── CallService       # 前台服务
+│   │   │   ├── CallAudioManager  # 音频管理
+│   │   │   ├── CallHelper        # 简化API
+│   │   │   └── WebRTCClient      # WebRTC封装
+│   │   └── router/               # 路由
+│   │
+│   ├── data/                     # 数据层
+│   │   ├── model/                # 数据模型
+│   │   ├── local/                # 本地数据
+│   │   │   ├── db/               # 数据库
+│   │   │   ├── dao/              # DAO接口
+│   │   │   └── entity/           # 数据库实体
+│   │   └── repository/           # 数据仓库
+│   │
+│   ├── di/                       # 依赖注入
+│   │   ├── DatabaseModule        # 数据库注入
+│   │   ├── NetworkModule         # 网络注入
+│   │   └── RepositoryModule      # 仓库注入
+│   │
+│   ├── manager/                  # 管理器
+│   │   └── UserManager           # 用户状态管理
+│   │
+│   └── ui/                       # UI层
+│       ├── theme/                # Compose主题
+│       ├── components/           # Compose组件
+│       ├── auth/                 # 登录注册
+│       ├── message/              # 消息模块
+│       ├── contacts/             # 通讯录模块
+│       ├── discover/             # 发现模块
+│       └── profile/              # 个人中心模块
+
+----------------------------------------------------------
+2.3 架构模式
+----------------------------------------------------------
+
+采用 MVVM + Clean Architecture 混合架构：
+
+┌─────────────────────────────────────────────────────┐
+│                    Presentation                      │
+│   ┌─────────────┐    ┌─────────────┐               │
+│   │   Activity  │───→│  ViewModel  │               │
+│   │   Fragment  │    │   (Hilt)    │               │
+│   │   Compose   │←───│  StateFlow  │               │
+│   └─────────────┘    └──────┬──────┘               │
+└─────────────────────────────┼───────────────────────┘
+                              │
+┌─────────────────────────────┼───────────────────────┐
+│                         Data                         │
+│   ┌─────────────┐    ┌─────────────┐               │
+│   │ Repository  │←───│   Network   │               │
+│   │   (Hilt)    │←───│   Database  │               │
+│   │             │←───│  DataStore  │               │
+│   └─────────────┘    └─────────────┘               │
+└─────────────────────────────────────────────────────┘
+
+==========================================================
+三、关键技术实现
+==========================================================
+
+----------------------------------------------------------
+3.1 依赖注入 (Hilt)
+----------------------------------------------------------
+
+@HiltAndroidApp
+class ChatApplication : Application()
+
+@AndroidEntryPoint
+class MainActivity : AppCompatActivity() {
+    private val viewModel: MainViewModel by viewModels()
+    @Inject lateinit var userManager: UserManager
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+    @Provides
+    @Singleton
+    fun provideRetrofit(): Retrofit { ... }
+}
+
+----------------------------------------------------------
+3.2 网络请求
+----------------------------------------------------------
+
+// API接口定义
+interface UserApi {
+    @POST("user/login")
+    suspend fun login(@Body request: LoginRequest): ApiResponse<LoginResponse>
+}
+
+// Kotlin Serialization + Retrofit
+Retrofit.Builder()
+    .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+    .build()
+
+----------------------------------------------------------
+3.3 数据库 (Room)
+----------------------------------------------------------
+
+@Entity(tableName = "t_message")
+data class MessageEntity(
+    @PrimaryKey val id: Long,
+    val content: String,
+    val createTime: Long
+)
+
+@Dao
+interface MessageDao {
+    @Query("SELECT * FROM t_message ORDER BY createTime DESC")
+    fun observeMessages(): Flow<List<MessageEntity>>
+}
+
+----------------------------------------------------------
+3.4 状态管理
+----------------------------------------------------------
+
+// ViewModel中
+private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
+val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+// Compose中
+val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+----------------------------------------------------------
+3.5 协程与Flow
+----------------------------------------------------------
+
+// 位置：common/utils/CoroutineExt.kt
+
+// 重试机制
+suspend fun <T> retry(
+    times: Int = 3,
+    initialDelay: Long = 1000,
+    block: suspend () -> T
+): T
+
+// 指数退避重试
+suspend fun <T> retryWithExponentialBackoff(
+    times: Int = 3,
+    initialDelay: Long = 1000,
+    maxDelay: Long = 30000,
+    block: suspend () -> T
+): T
+
+// 超时处理
+suspend fun <T> withTimeoutOrNullResult(
+    timeMillis: Long,
+    block: suspend () -> T
+): TimeoutResult<T>
+
+// 并行执行
+suspend fun <T> parallel(vararg blocks: suspend () -> T): List<T>
+
+// 线程切换
+suspend fun <T> withIO(block: suspend () -> T): T
+suspend fun <T> withMain(block: suspend () -> T): T
+
+// Flow扩展
+fun <T> Flow<T>.retryWithExponentialBackoff(...)
+fun <T> Flow<T>.throttleFirst(windowDuration: Long): Flow<T>
+fun <T> Flow<T>.debounce(timeoutMillis: Long): Flow<T>
+
+// 批量处理
+suspend fun <T, R> List<T>.processInBatches(
+    batchSize: Int = 10,
+    processor: suspend (List<T>) -> List<R>
+): List<R>
+
+suspend fun <T, R> List<T>.processInParallel(
+    concurrency: Int = 10,
+    transformer: suspend (T) -> R
+): List<R>
+
+// BaseViewModel中的协程方法
+class BaseViewModel {
+    // 启动协程
+    protected fun launch(block: suspend () -> Unit): Job
+    
+    // 带加载状态
+    protected fun launchWithLoading(block: suspend () -> Unit): Job
+    
+    // 带重试
+    protected fun launchWithRetry(times: Int, block: suspend () -> Unit): Job
+    
+    // 收集Flow
+    protected fun <T> Flow<T>.collectIn(collector: (T) -> Unit): Job
+    protected fun <T> Flow<T>.collectTo(liveData: MutableLiveData<T>): Job
+    
+    // 带状态的Flow
+    protected fun <T> flowWithState(block: suspend () -> T): Flow<FlowState<T>>
+}
+
+// Flow状态
+sealed class FlowState<out T> {
+    object Loading : FlowState<Nothing>()
+    data class Success<T>(val data: T) : FlowState<T>()
+    data class Error(val message: String) : FlowState<Nothing>()
+}
+
+----------------------------------------------------------
+3.6 WebSocket推送
+----------------------------------------------------------
+
+object WebSocketManager {
+    fun connect()
+    fun sendMessage(message: WsMessage)
+    fun addMessageListener(listener: (WsMessage) -> Unit)
+}
+
+// 消息协议（与服务端 Message.java 对应）
+data class WsMessage(
+    val msgId: Long?,       // 消息ID
+    val type: Int,          // 消息类型
+    val chatType: Int?,     // 聊天类型(1单聊/2群聊)
+    val fromId: Long?,      // 发送者ID
+    val toId: Long?,        // 接收者ID
+    val content: String?,   // 消息内容
+    val extra: String?,     // 扩展数据(JSON)
+    val timestamp: Long?    // 时间戳
+)
+
+// 消息类型常量
+TYPE_HEARTBEAT = 0         // 心跳
+TYPE_LOGIN = -1            // 登录
+TYPE_LOGOUT = -2           // 登出
+TYPE_ACK = -3              // 确认
+TYPE_OFFLINE_MSG = -4      // 离线消息通知
+TYPE_SYSTEM = 6            // 系统消息
+
+// 业务消息类型
+TYPE_TEXT = 1              // 文本
+TYPE_IMAGE = 2             // 图片
+TYPE_FILE = 3              // 文件
+TYPE_VOICE = 4             // 语音
+TYPE_VIDEO = 5             // 视频
+
+// 通话信令类型 (type >= 100)
+TYPE_CALL_INVITE = 100     // 呼叫邀请
+TYPE_CALL_RINGING = 101    // 响铃
+TYPE_CALL_ACCEPT = 102     // 接听
+TYPE_CALL_REJECT = 103     // 拒绝
+TYPE_CALL_CANCEL = 104     // 取消
+TYPE_CALL_HANGUP = 105     // 挂断
+TYPE_CALL_BUSY = 106       // 忙线
+TYPE_CALL_TIMEOUT = 107    // 超时
+TYPE_CALL_SDP_OFFER = 110  // SDP Offer
+TYPE_CALL_SDP_ANSWER = 111 // SDP Answer
+TYPE_CALL_ICE_CANDIDATE = 112 // ICE Candidate
+
+----------------------------------------------------------
+3.7 音视频通话 (WebRTC)
+----------------------------------------------------------
+
+// WebRTC客户端封装
+class WebRTCClient {
+    fun initialize()                    // 初始化
+    fun createPeerConnection()          // 创建连接
+    fun createLocalMediaStream()        // 创建本地媒体流
+    fun createOffer(callback)           // 创建Offer
+    fun createAnswer(callback)          // 创建Answer
+    fun setRemoteDescription(sdp)       // 设置远程SDP
+    fun addIceCandidate(candidate)      // 添加ICE候选
+    fun toggleLocalAudio(): Boolean     // 切换音频
+    fun toggleLocalVideo(): Boolean     // 切换视频
+    fun switchCamera()                  // 切换摄像头
+}
+
+// 通话管理器
+@Singleton
+class CallManager {
+    val callState: StateFlow<CallState>
+    val currentCall: StateFlow<CallInfo?>
+    val callDuration: StateFlow<Long>
+    
+    fun startCall(targetUserId, callType)   // 发起通话
+    fun acceptCall()                        // 接听
+    fun rejectCall()                        // 拒绝
+    fun hangup()                            // 挂断
+    fun toggleMute(): Boolean               // 静音
+    fun toggleVideo(): Boolean              // 视频开关
+    fun switchCamera()                      // 切换摄像头
+}
+
+// 通话前台服务
+class CallService : Service {
+    // 保持通话期间前台运行
+    // 显示通话通知
+    // 管理唤醒锁
+}
+
+// 音频管理器
+class CallAudioManager {
+    fun enterCallMode()         // 进入通话模式
+    fun exitCallMode()          // 退出通话模式
+    fun setSpeakerphoneOn()     // 扬声器
+    fun setBluetoothScoOn()     // 蓝牙耳机
+    fun playRingtone()          // 播放铃声
+    fun startVibration()        // 开始振动
+}
+
+// 通话信令流程
+// 主叫方                          被叫方
+//   |                               |
+//   |--- TYPE_CALL_INVITE(100) --->|
+//   |<-- TYPE_CALL_RINGING(101) ---|
+//   |<-- TYPE_CALL_ACCEPT(102) ----|
+//   |--- TYPE_CALL_SDP_OFFER ----->|
+//   |<-- TYPE_CALL_SDP_ANSWER -----|
+//   |--- TYPE_CALL_ICE_CANDIDATE ->|
+//   |<-- TYPE_CALL_ICE_CANDIDATE --|
+//   |        (WebRTC连接建立)       |
+//   |--- TYPE_CALL_HANGUP(105) --->|
+//   |                               |
+
+==========================================================
+四、UI设计规范
+==========================================================
+
+----------------------------------------------------------
+4.1 主题色
+----------------------------------------------------------
+
+| 颜色名称        | 色值        | 用途                    |
+|-----------------|-------------|-------------------------|
+| Primary         | #07C160     | 主色调（微信绿）         |
+| PrimaryDark     | #06AD56     | 深色主色调              |
+| PrimaryLight    | #E8F8EE     | 浅色主色调              |
+| TextPrimary     | #1A1A1A     | 主要文字                |
+| TextSecondary   | #666666     | 次要文字                |
+| TextHint        | #999999     | 提示文字                |
+| BgPage          | #F5F5F5     | 页面背景                |
+
+----------------------------------------------------------
+4.2 尺寸规范
+----------------------------------------------------------
+
+| 名称            | 值          | 用途                    |
+|-----------------|-------------|-------------------------|
+| paddingSmall    | 8dp         | 小间距                  |
+| paddingMedium   | 12dp        | 中间距                  |
+| paddingLarge    | 16dp        | 大间距                  |
+| avatarSmall     | 32dp        | 小头像                  |
+| avatarMedium    | 48dp        | 中等头像                |
+| avatarLarge     | 64dp        | 大头像                  |
+| buttonHeight    | 48dp        | 按钮高度                |
+| toolbarHeight   | 56dp        | 标题栏高度              |
+
+----------------------------------------------------------
+4.3 字体规范
+----------------------------------------------------------
+
+| 名称            | 大小        | 用途                    |
+|-----------------|-------------|-------------------------|
+| displayLarge    | 32sp        | 超大标题                |
+| headlineMedium  | 20sp        | 页面标题                |
+| titleMedium     | 16sp        | 列表标题                |
+| bodyLarge       | 16sp        | 正文                    |
+| bodyMedium      | 14sp        | 次要正文                |
+| labelSmall      | 10sp        | 标签                    |
+
+==========================================================
+五、安全设计
+==========================================================
+
+----------------------------------------------------------
+5.1 网络安全
+----------------------------------------------------------
+
+- HTTPS传输加密
+- Token认证机制
+- 请求签名校验
+- 日志脱敏处理
+
+----------------------------------------------------------
+5.2 数据安全
+----------------------------------------------------------
+
+- Token加密存储
+- 敏感数据不落盘
+- WebView安全配置
+- 代码混淆
+
+==========================================================
+六、性能优化
+==========================================================
+
+----------------------------------------------------------
+6.1 启动优化
+----------------------------------------------------------
+
+- 异步初始化
+- 延迟加载
+- 预加载策略
+
+----------------------------------------------------------
+6.2 内存优化
+----------------------------------------------------------
+
+- 图片缓存策略
+- 列表复用
+- 内存泄漏检测
+
+----------------------------------------------------------
+6.3 网络优化
+----------------------------------------------------------
+
+- 请求合并
+- 缓存策略
+- 弱网优化
+
+==========================================================
+文档修订历史
+==========================================================
+2026-03-31 v1.0 创建初稿

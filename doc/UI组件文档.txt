@@ -1,0 +1,564 @@
+聊天客户端UI组件文档
+============================
+版本：v1.0
+日期：2026-03-31
+
+==========================================================
+一、Compose主题配置
+==========================================================
+
+----------------------------------------------------------
+1.1 ChatTheme
+----------------------------------------------------------
+
+位置：ui/theme/Theme.kt
+说明：应用主题配置，支持深色模式
+
+@Composable
+fun ChatTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
+    content: @Composable () -> Unit
+)
+
+// 使用示例
+ChatTheme {
+    // 你的Compose内容
+}
+
+----------------------------------------------------------
+1.2 Color颜色
+----------------------------------------------------------
+
+位置：ui/theme/Color.kt
+
+// 主题色
+Primary         #07C160    主色调（微信绿）
+PrimaryDark     #06AD56    深色主色调
+PrimaryLight    #E8F8EE    浅色主色调
+
+// 文字颜色
+TextPrimary     #1A1A1A    主要文字
+TextSecondary   #666666    次要文字
+TextHint        #999999    提示文字
+
+// 背景颜色
+BgPage          #F5F5F5    页面背景
+BgWhite         #FFFFFF    白色背景
+
+// 状态颜色
+Success         #07C160    成功
+Warning         #FF9800    警告
+Error           #F44336    错误
+
+----------------------------------------------------------
+1.3 Typography字体
+----------------------------------------------------------
+
+位置：ui/theme/Typography.kt
+
+// 标题
+displayLarge    32sp Bold   超大标题
+headlineMedium  20sp SemiBold 页面标题
+titleMedium     16sp Medium 列表标题
+
+// 正文
+bodyLarge       16sp Normal 主要正文
+bodyMedium      14sp Normal 次要正文
+bodySmall       12sp Normal 小字
+
+// 标签
+labelLarge      14sp Medium 大标签
+labelSmall      10sp Medium 小标签
+
+----------------------------------------------------------
+1.4 Shape形状
+----------------------------------------------------------
+
+位置：ui/theme/Shape.kt
+
+ShapeSmall      4dp圆角     小圆角
+ShapeMedium     8dp圆角     中圆角
+ShapeLarge      12dp圆角    大圆角
+ShapeExtraLarge 16dp圆角    超大圆角
+ShapeCircle     50%圆角     圆形
+
+----------------------------------------------------------
+1.5 Dimens尺寸
+----------------------------------------------------------
+
+位置：ui/theme/Dimens.kt
+
+// 间距
+paddingSmall    8dp
+paddingMedium   12dp
+paddingLarge    16dp
+paddingExtraLarge 24dp
+
+// 头像
+avatarSmall     32dp
+avatarMedium    48dp
+avatarLarge     64dp
+
+// 图标
+iconSmall       16dp
+iconMedium      24dp
+iconLarge       32dp
+
+// 高度
+toolbarHeight   56dp
+bottomNavHeight 56dp
+buttonHeight    48dp
+inputHeight     48dp
+
+==========================================================
+二、按钮组件
+==========================================================
+
+----------------------------------------------------------
+2.1 PrimaryButton 主按钮
+----------------------------------------------------------
+
+位置：ui/components/Button.kt
+
+@Composable
+fun PrimaryButton(
+    text: String,               // 按钮文字
+    onClick: () -> Unit,        // 点击事件
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,    // 是否可用
+    isLoading: Boolean = false  // 是否加载中
+)
+
+// 使用示例
+PrimaryButton(
+    text = "登录",
+    onClick = { viewModel.login() },
+    isLoading = viewModel.isLoading,
+    modifier = Modifier.fillMaxWidth()
+)
+
+----------------------------------------------------------
+2.2 SecondaryButton 次要按钮
+----------------------------------------------------------
+
+@Composable
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+)
+
+// 使用示例
+SecondaryButton(
+    text = "取消",
+    onClick = { dismiss() }
+)
+
+----------------------------------------------------------
+2.3 TextButton 文本按钮
+----------------------------------------------------------
+
+@Composable
+fun TextButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = Primary
+)
+
+// 使用示例
+TextButton(
+    text = "忘记密码?",
+    onClick = { /* ... */ },
+    color = TextHint
+)
+
+==========================================================
+三、输入框组件
+==========================================================
+
+----------------------------------------------------------
+3.1 AppTextField 通用输入框
+----------------------------------------------------------
+
+位置：ui/components/TextField.kt
+
+@Composable
+fun AppTextField(
+    value: String,                          // 输入值
+    onValueChange: (String) -> Unit,        // 值变化回调
+    modifier: Modifier = Modifier,
+    placeholder: String = "",               // 占位文字
+    label: String? = null,                  // 标签
+    isError: Boolean = false,               // 是否错误
+    errorMessage: String? = null,           // 错误信息
+    singleLine: Boolean = true,             // 单行
+    maxLines: Int = 1,                      // 最大行数
+    enabled: Boolean = true,                // 是否可用
+    readOnly: Boolean = false,              // 只读
+    leadingIcon: @Composable (() -> Unit)? = null,  // 前置图标
+    trailingIcon: @Composable (() -> Unit)? = null, // 后置图标
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None
+)
+
+// 使用示例
+AppTextField(
+    value = username,
+    onValueChange = { username = it },
+    placeholder = "请输入用户名",
+    label = "用户名",
+    isError = usernameError != null,
+    errorMessage = usernameError,
+    leadingIcon = {
+        Icon(Icons.Default.Person, "用户名")
+    }
+)
+
+----------------------------------------------------------
+3.2 PasswordTextField 密码输入框
+----------------------------------------------------------
+
+@Composable
+fun PasswordTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "密码",
+    label: String? = "密码",
+    isError: Boolean = false,
+    errorMessage: String? = null,
+    enabled: Boolean = true
+)
+
+// 使用示例
+PasswordTextField(
+    value = password,
+    onValueChange = { password = it },
+    isError = passwordError != null,
+    errorMessage = passwordError
+)
+
+----------------------------------------------------------
+3.3 SearchTextField 搜索框
+----------------------------------------------------------
+
+@Composable
+fun SearchTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "搜索",
+    onSearch: (String) -> Unit = {}
+)
+
+// 使用示例
+SearchTextField(
+    value = searchText,
+    onValueChange = { searchText = it },
+    placeholder = "搜索好友",
+    onSearch = { viewModel.search(it) }
+)
+
+==========================================================
+四、头像组件
+==========================================================
+
+----------------------------------------------------------
+4.1 AppAvatar 头像
+----------------------------------------------------------
+
+位置：ui/components/Avatar.kt
+
+@Composable
+fun AppAvatar(
+    url: String?,               // 图片URL
+    modifier: Modifier = Modifier,
+    size: Dp = Dimens.avatarMedium,  // 头像大小
+    onClick: (() -> Unit)? = null    // 点击事件
+)
+
+// 使用示例
+AppAvatar(
+    url = user.avatar,
+    size = Dimens.avatarLarge,
+    onClick = { /* 查看大图 */ }
+)
+
+----------------------------------------------------------
+4.2 AppAvatarWithStatus 带状态头像
+----------------------------------------------------------
+
+@Composable
+fun AppAvatarWithStatus(
+    url: String?,
+    isOnline: Boolean,          // 是否在线
+    modifier: Modifier = Modifier,
+    size: Dp = Dimens.avatarMedium,
+    onClick: (() -> Unit)? = null
+)
+
+// 使用示例
+AppAvatarWithStatus(
+    url = user.avatar,
+    isOnline = user.status == STATUS_ONLINE
+)
+
+----------------------------------------------------------
+4.3 GroupAvatar 群组头像
+----------------------------------------------------------
+
+@Composable
+fun GroupAvatar(
+    urls: List<String?>,        // 成员头像列表
+    modifier: Modifier = Modifier,
+    size: Dp = Dimens.avatarMedium
+)
+
+// 使用示例
+GroupAvatar(
+    urls = group.members.take(4).map { it.avatar },
+    size = Dimens.avatarLarge
+)
+
+==========================================================
+五、标题栏组件
+==========================================================
+
+----------------------------------------------------------
+5.1 AppTopBar 通用标题栏
+----------------------------------------------------------
+
+位置：ui/components/TopBar.kt
+
+@Composable
+fun AppTopBar(
+    title: String,              // 标题
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},  // 导航图标
+    actions: @Composable RowScope.() -> Unit = {}, // 操作按钮
+    backgroundColor: Color = White,
+    contentColor: Color = TextPrimary
+)
+
+// 使用示例
+AppTopBar(
+    title = "消息",
+    actions = {
+        IconButton(onClick = { /* 搜索 */ }) {
+            Icon(Icons.Default.Search, "搜索")
+        }
+    }
+)
+
+----------------------------------------------------------
+5.2 AppTopBarWithBack 带返回的标题栏
+----------------------------------------------------------
+
+@Composable
+fun AppTopBarWithBack(
+    title: String,
+    onBackClick: () -> Unit,    // 返回点击
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+    backgroundColor: Color = White,
+    contentColor: Color = TextPrimary
+)
+
+// 使用示例
+AppTopBarWithBack(
+    title = "聊天",
+    onBackClick = { navController.popBackStack() }
+)
+
+----------------------------------------------------------
+5.3 AppMainTopBar 主页标题栏
+----------------------------------------------------------
+
+@Composable
+fun AppMainTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {}
+)
+
+// 使用示例
+AppMainTopBar(
+    title = "消息",
+    actions = {
+        IconButton(onClick = { /* 添加 */ }) {
+            Icon(Icons.Default.Add, "添加")
+        }
+    }
+)
+
+==========================================================
+六、状态组件
+==========================================================
+
+----------------------------------------------------------
+6.1 FullScreenLoading 全屏加载
+----------------------------------------------------------
+
+位置：ui/components/State.kt
+
+@Composable
+fun FullScreenLoading(
+    modifier: Modifier = Modifier
+)
+
+// 使用示例
+if (isLoading) {
+    FullScreenLoading()
+}
+
+----------------------------------------------------------
+6.2 SmallLoading 小加载指示器
+----------------------------------------------------------
+
+@Composable
+fun SmallLoading(
+    modifier: Modifier = Modifier,
+    color: Color = Primary
+)
+
+// 使用示例
+SmallLoading(
+    modifier = Modifier.size(20.dp)
+)
+
+----------------------------------------------------------
+6.3 EmptyContent 空状态
+----------------------------------------------------------
+
+@Composable
+fun EmptyContent(
+    message: String,            // 提示信息
+    modifier: Modifier = Modifier,
+    action: @Composable (() -> Unit)? = null  // 操作按钮
+)
+
+// 使用示例
+EmptyContent(
+    message = "暂无消息",
+    action = {
+        PrimaryButton("发送消息", onClick = { })
+    }
+)
+
+----------------------------------------------------------
+6.4 ErrorContent 错误状态
+----------------------------------------------------------
+
+@Composable
+fun ErrorContent(
+    message: String,            // 错误信息
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null  // 重试回调
+)
+
+// 使用示例
+ErrorContent(
+    message = "加载失败",
+    onRetry = { viewModel.load() }
+)
+
+==========================================================
+七、使用最佳实践
+==========================================================
+
+----------------------------------------------------------
+7.1 页面结构模板
+----------------------------------------------------------
+
+@Composable
+fun MessageScreen(
+    viewModel: MessageViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    
+    Scaffold(
+        topBar = {
+            AppMainTopBar(
+                title = "消息",
+                actions = {
+                    IconButton(onClick = { }) {
+                        Icon(Icons.Default.Add, null)
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        when {
+            uiState.isLoading -> FullScreenLoading()
+            uiState.error != null -> ErrorContent(
+                message = uiState.error,
+                onRetry = { viewModel.load() }
+            )
+            uiState.conversations.isEmpty() -> EmptyContent("暂无消息")
+            else -> ConversationList(
+                conversations = uiState.conversations,
+                modifier = Modifier.padding(padding)
+            )
+        }
+    }
+}
+
+----------------------------------------------------------
+7.2 表单验证模板
+----------------------------------------------------------
+
+@Composable
+fun LoginForm(
+    onLogin: (username: String, password: String) -> Unit
+) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var usernameError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
+    
+    Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        AppTextField(
+            value = username,
+            onValueChange = { 
+                username = it
+                usernameError = null
+            },
+            label = "用户名",
+            isError = usernameError != null,
+            errorMessage = usernameError
+        )
+        
+        PasswordTextField(
+            value = password,
+            onValueChange = { 
+                password = it
+                passwordError = null
+            },
+            isError = passwordError != null,
+            errorMessage = passwordError
+        )
+        
+        PrimaryButton(
+            text = "登录",
+            onClick = {
+                if (username.isBlank()) usernameError = "请输入用户名"
+                else if (password.isBlank()) passwordError = "请输入密码"
+                else onLogin(username, password)
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+==========================================================
+文档修订历史
+==========================================================
+2026-03-31 v1.0 创建初稿

@@ -1,0 +1,791 @@
+聊天客户端数据层文档
+============================
+版本：v1.0
+日期：2026-03-31
+
+==========================================================
+一、数据模型 (Model)
+==========================================================
+
+----------------------------------------------------------
+1.1 UserInfo 用户信息
+----------------------------------------------------------
+
+位置：data/model/UserInfo.kt
+
+@Serializable
+data class UserInfo(
+    val id: Long,            // 用户ID
+    val username: String,    // 用户名
+    val nickname: String,    // 昵称
+    val avatar: String?,     // 头像URL
+    val gender: Int,         // 性别 0未知 1男 2女
+    val signature: String?,  // 个性签名
+    val status: Int          // 状态 0离线 1在线
+)
+
+// 常量
+companion object {
+    const val GENDER_UNKNOWN = 0
+    const val GENDER_MALE = 1
+    const val GENDER_FEMALE = 2
+    const val STATUS_OFFLINE = 0
+    const val STATUS_ONLINE = 1
+}
+
+// 方法
+user.getAvatarUrl()        // 获取头像URL
+user.getDisplayName()      // 获取显示名称
+user.isOnline()            // 是否在线
+
+----------------------------------------------------------
+1.2 Message 消息模型
+----------------------------------------------------------
+
+位置：data/model/Message.kt
+
+@Serializable
+data class Message(
+    val id: Long,           // 消息ID
+    val seqId: Long,        // 消息序号
+    val fromId: Long,       // 发送者ID
+    val toId: Long,         // 接收者ID/群组ID
+    val chatType: Int,      // 聊天类型 1单聊 2群聊
+    val msgType: Int,       // 消息类型 1文本 2图片...
+    val content: String,    // 消息内容
+    val extra: String?,     // 扩展信息JSON
+    val status: Int,        // 状态 0正常 1撤回
+    val createTime: Long    // 创建时间
+)
+
+// 消息类型常量
+MSG_TYPE_TEXT = 1      // 文本
+MSG_TYPE_IMAGE = 2     // 图片
+MSG_TYPE_FILE = 3      // 文件
+MSG_TYPE_VOICE = 4     // 语音
+MSG_TYPE_VIDEO = 5     // 视频
+
+// 方法
+message.isPrivateChat()    // 是否单聊
+message.isGroupChat()      // 是否群聊
+message.isText()           // 是否文本消息
+message.isImage()          // 是否图片消息
+message.isRecalled()       // 是否已撤回
+
+----------------------------------------------------------
+1.3 Conversation 会话模型
+----------------------------------------------------------
+
+位置：data/model/Conversation.kt
+
+@Serializable
+data class Conversation(
+    val id: Long,            // 会话ID
+    val userId: Long,        // 当前用户ID
+    val targetId: Long,      // 对方ID/群组ID
+    val chatType: Int,       // 类型 1单聊 2群聊
+    val lastMsgId: Long?,    // 最后一条消息ID
+    val unreadCount: Int,    // 未读数
+    val isTop: Boolean,      // 是否置顶
+    val updateTime: Long,    // 更新时间
+    val targetInfo: UserInfo?,   // 对方信息
+    val lastMessage: Message?    // 最后一条消息
+)
+
+// 方法
+conversation.hasUnread()      // 是否有未读
+conversation.isPrivateChat()  // 是否单聊
+
+==========================================================
+二、数据库实体 (Entity)
+==========================================================
+
+----------------------------------------------------------
+2.1 UserEntity 用户实体
+----------------------------------------------------------
+
+位置：data/local/entity/UserEntity.kt
+
+@Entity(tableName = "t_user")
+data class UserEntity(
+    @PrimaryKey val id: Long,
+    val username: String,
+    val nickname: String,
+    val avatar: String?,
+    val gender: Int,
+    val signature: String?,
+    val status: Int,
+    val updateTime: Long
+)
+
+----------------------------------------------------------
+2.2 ConversationEntity 会话实体
+----------------------------------------------------------
+
+位置：data/local/entity/ConversationEntity.kt
+
+@Entity(tableName = "t_conversation")
+data class ConversationEntity(
+    @PrimaryKey val id: Long,
+    val userId: Long,
+    val targetId: Long,
+    val chatType: Int,
+    val targetName: String?,
+    val targetAvatar: String?,
+    val lastMsgId: Long?,        // 最后一条消息ID
+    val lastMsgContent: String?,
+    val lastMsgTime: Long?,
+    val lastMsgType: Int?,
+    val unreadCount: Int,
+    val isTop: Boolean,
+    val isMute: Boolean,
+    val updateTime: Long
+)
+
+// 方法
+conversation.hasUnread()        // 是否有未读
+conversation.isPrivateChat()    // 是否单聊
+conversation.isGroupChat()      // 是否群聊
+conversation.isPinned()         // 是否置顶
+
+----------------------------------------------------------
+2.3 MessageEntity 消息实体
+----------------------------------------------------------
+
+位置：data/local/entity/MessageEntity.kt
+
+@Entity(tableName = "t_message")
+data class MessageEntity(
+    @PrimaryKey val id: Long,
+    val seqId: Long,
+    val fromId: Long,
+    val toId: Long,
+    val chatType: Int,
+    val msgType: Int,
+    val content: String,
+    val extra: String?,
+    val status: Int,
+    val sendStatus: Int,        // 发送状态
+    val isRead: Boolean,        // 是否已读
+    val createTime: Long
+)
+
+// 发送状态常量
+SEND_STATUS_SENDING = 0    // 发送中
+SEND_STATUS_SUCCESS = 1    // 成功
+SEND_STATUS_FAILED = 2     // 失败
+
+// 消息类型常量
+MSG_TYPE_TEXT = 1      // 文本
+MSG_TYPE_IMAGE = 2     // 图片
+MSG_TYPE_FILE = 3      // 文件
+MSG_TYPE_VOICE = 4     // 语音
+MSG_TYPE_VIDEO = 5     // 视频
+
+// 聊天类型常量
+CHAT_TYPE_PRIVATE = 1  // 单聊
+CHAT_TYPE_GROUP = 2    // 群聊
+
+// 方法
+message.isPrivateChat()    // 是否单聊
+message.isGroupChat()      // 是否群聊
+message.isText()           // 是否文本消息
+message.isImage()          // 是否图片消息
+message.isRecalled()       // 是否已撤回
+message.isSendSuccess()    // 是否发送成功
+message.isSendFailed()     // 是否发送失败
+
+==========================================================
+三、数据访问对象 (DAO)
+==========================================================
+
+----------------------------------------------------------
+3.1 UserDao 用户DAO
+----------------------------------------------------------
+
+位置：data/local/dao/UserDao.kt
+
+@Dao
+interface UserDao {
+
+    // 查询单个用户
+    @Query("SELECT * FROM t_user WHERE id = :userId")
+    suspend fun getById(userId: Long): UserEntity?
+
+    // 查询多个用户
+    @Query("SELECT * FROM t_user WHERE id IN (:userIds)")
+    suspend fun getByIds(userIds: List<Long>): List<UserEntity>
+
+    // 观察用户变化
+    @Query("SELECT * FROM t_user WHERE id = :userId")
+    fun observeById(userId: Long): Flow<UserEntity?>
+
+    // 插入用户
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(user: UserEntity)
+
+    // 批量插入
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(users: List<UserEntity>)
+
+    // 更新用户
+    @Update
+    suspend fun update(user: UserEntity)
+
+    // 删除用户
+    @Query("DELETE FROM t_user WHERE id = :userId")
+    suspend fun delete(userId: Long)
+
+    // 清空表
+    @Query("DELETE FROM t_user")
+    suspend fun deleteAll()
+}
+
+----------------------------------------------------------
+3.2 ConversationDao 会话DAO
+----------------------------------------------------------
+
+位置：data/local/dao/ConversationDao.kt
+
+@Dao
+interface ConversationDao {
+
+    // ========== 基础查询 ==========
+    
+    @Query("SELECT * FROM t_conversation WHERE id = :id")
+    suspend fun getById(id: Long): ConversationEntity?
+    
+    @Query("SELECT * FROM t_conversation WHERE userId = :userId AND targetId = :targetId AND chatType = :chatType LIMIT 1")
+    suspend fun getByTarget(userId: Long, targetId: Long, chatType: Int): ConversationEntity?
+    
+    @Query("SELECT * FROM t_conversation WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<ConversationEntity>
+
+    // ========== 会话列表 ==========
+    
+    @Query("SELECT * FROM t_conversation WHERE userId = :userId ORDER BY isTop DESC, updateTime DESC")
+    fun observeByUserId(userId: Long): Flow<List<ConversationEntity>>
+    
+    @Query("SELECT * FROM t_conversation WHERE userId = :userId ORDER BY isTop DESC, updateTime DESC")
+    suspend fun getByUserId(userId: Long): List<ConversationEntity>
+    
+    @Query("SELECT * FROM t_conversation WHERE userId = :userId AND isTop = 1 ORDER BY updateTime DESC")
+    fun observeTopConversations(userId: Long): Flow<List<ConversationEntity>>
+
+    // ========== 未读统计 ==========
+    
+    @Query("SELECT SUM(unreadCount) FROM t_conversation WHERE userId = :userId")
+    suspend fun getTotalUnreadCount(userId: Long): Int
+    
+    @Query("SELECT SUM(unreadCount) FROM t_conversation WHERE userId = :userId")
+    fun observeTotalUnreadCount(userId: Long): Flow<Int>
+    
+    @Query("SELECT * FROM t_conversation WHERE userId = :userId AND unreadCount > 0")
+    fun observeUnreadConversations(userId: Long): Flow<List<ConversationEntity>>
+    
+    @Query("SELECT COUNT(*) FROM t_conversation WHERE userId = :userId AND unreadCount > 0")
+    fun observeUnreadConversationCount(userId: Long): Flow<Int>
+
+    // ========== 插入操作 ==========
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(conversation: ConversationEntity): Long
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(conversations: List<ConversationEntity>)
+
+    // ========== 状态更新 ==========
+    
+    @Query("UPDATE t_conversation SET unreadCount = 0 WHERE id = :id")
+    suspend fun clearUnread(id: Long)
+    
+    @Query("UPDATE t_conversation SET unreadCount = 0 WHERE userId = :userId")
+    suspend fun clearAllUnread(userId: Long)
+    
+    @Query("UPDATE t_conversation SET unreadCount = unreadCount + 1 WHERE id = :id")
+    suspend fun increaseUnread(id: Long)
+    
+    @Query("UPDATE t_conversation SET isTop = :isTop WHERE id = :id")
+    suspend fun setTop(id: Long, isTop: Boolean)
+    
+    @Query("UPDATE t_conversation SET isMute = :isMute WHERE id = :id")
+    suspend fun setMute(id: Long, isMute: Boolean)
+    
+    @Query("UPDATE t_conversation SET lastMsgId = :lastMsgId, lastMsgContent = :lastMsgContent, lastMsgTime = :lastMsgTime, updateTime = :updateTime WHERE id = :id")
+    suspend fun updateLastMessage(id: Long, lastMsgId: Long?, lastMsgContent: String?, lastMsgTime: Long?, updateTime: Long)
+
+    // ========== 删除操作 ==========
+    
+    @Query("DELETE FROM t_conversation WHERE id = :id")
+    suspend fun deleteById(id: Long)
+    
+    @Query("DELETE FROM t_conversation WHERE userId = :userId")
+    suspend fun deleteByUserId(userId: Long)
+
+    // ========== 事务操作 ==========
+    
+    @Transaction
+    suspend fun insertOrUpdate(conversation: ConversationEntity)
+}
+
+----------------------------------------------------------
+3.3 MessageDao 消息DAO
+----------------------------------------------------------
+
+位置：data/local/dao/MessageDao.kt
+
+@Dao
+interface MessageDao {
+
+    // ========== 基础查询 ==========
+    
+    @Query("SELECT * FROM t_message WHERE id = :id")
+    suspend fun getById(id: Long): MessageEntity?
+    
+    @Query("SELECT * FROM t_message WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<MessageEntity>
+
+    // ========== 私聊消息 ==========
+    
+    @Query("SELECT * FROM t_message WHERE (fromId = :targetId AND toId = :currentUserId) OR (fromId = :currentUserId AND toId = :targetId) ORDER BY createTime DESC LIMIT :limit OFFSET :offset")
+    suspend fun getPrivateMessages(currentUserId: Long, targetId: Long, limit: Int, offset: Int): List<MessageEntity>
+    
+    @Query("SELECT * FROM t_message WHERE (fromId = :targetId AND toId = :currentUserId) OR (fromId = :currentUserId AND toId = :targetId) ORDER BY createTime DESC")
+    fun observePrivateMessages(currentUserId: Long, targetId: Long): Flow<List<MessageEntity>>
+    
+    @Query("SELECT * FROM t_message WHERE (fromId = :targetId AND toId = :currentUserId) OR (fromId = :currentUserId AND toId = :targetId) ORDER BY createTime DESC LIMIT 1")
+    suspend fun getLastPrivateMessage(currentUserId: Long, targetId: Long): MessageEntity?
+    
+    @Query("SELECT COUNT(*) FROM t_message WHERE (fromId = :targetId AND toId = :currentUserId) OR (fromId = :currentUserId AND toId = :targetId)")
+    fun observePrivateMessageCount(currentUserId: Long, targetId: Long): Flow<Int>
+
+    // ========== 群聊消息 ==========
+    
+    @Query("SELECT * FROM t_message WHERE toId = :groupId AND chatType = 2 ORDER BY createTime DESC LIMIT :limit OFFSET :offset")
+    suspend fun getGroupMessages(groupId: Long, limit: Int, offset: Int): List<MessageEntity>
+    
+    @Query("SELECT * FROM t_message WHERE toId = :groupId AND chatType = 2 ORDER BY createTime DESC")
+    fun observeGroupMessages(groupId: Long): Flow<List<MessageEntity>>
+
+    // ========== 未读消息 ==========
+    
+    @Query("SELECT COUNT(*) FROM t_message WHERE toId = :currentUserId AND fromId = :targetId AND isRead = 0")
+    suspend fun getUnreadCount(currentUserId: Long, targetId: Long): Int
+    
+    @Query("SELECT COUNT(*) FROM t_message WHERE toId = :currentUserId AND fromId = :targetId AND isRead = 0")
+    fun observeUnreadCount(currentUserId: Long, targetId: Long): Flow<Int>
+    
+    @Query("UPDATE t_message SET isRead = 1 WHERE toId = :currentUserId AND fromId = :targetId AND isRead = 0")
+    suspend fun markAllAsRead(currentUserId: Long, targetId: Long)
+    
+    @Query("UPDATE t_message SET isRead = 1 WHERE id IN (:ids)")
+    suspend fun markAsReadByIds(ids: List<Long>)
+
+    // ========== 插入操作 ==========
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(message: MessageEntity): Long
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(messages: List<MessageEntity>)
+
+    // ========== 状态更新 ==========
+    
+    @Query("UPDATE t_message SET status = 1 WHERE id = :id")
+    suspend fun markAsRecalled(id: Long)
+    
+    @Query("UPDATE t_message SET sendStatus = :status WHERE id = :id")
+    suspend fun updateSendStatus(id: Long, status: Int)
+
+    // ========== 删除操作 ==========
+    
+    @Query("DELETE FROM t_message WHERE id = :id")
+    suspend fun deleteById(id: Long)
+    
+    @Query("DELETE FROM t_message WHERE createTime < :timestamp")
+    suspend fun deleteOldMessages(timestamp: Long): Int
+    
+    @Query("DELETE FROM t_message")
+    suspend fun deleteAll()
+
+    // ========== 事务操作 ==========
+    
+    @Transaction
+    suspend fun insertWithConversationUpdate(
+        message: MessageEntity,
+        updateConversation: suspend () -> Unit
+    )
+}
+
+==========================================================
+四、数据库定义 (Database)
+==========================================================
+
+----------------------------------------------------------
+4.1 ChatDatabase
+----------------------------------------------------------
+
+位置：data/local/db/ChatDatabase.kt
+
+@Database(
+    entities = [
+        UserEntity::class,
+        ConversationEntity::class,
+        MessageEntity::class
+    ],
+    version = 1,
+    exportSchema = false
+)
+abstract class ChatDatabase : RoomDatabase() {
+    
+    abstract fun userDao(): UserDao
+    abstract fun conversationDao(): ConversationDao
+    abstract fun messageDao(): MessageDao
+}
+
+==========================================================
+五、数据仓库 (Repository)
+==========================================================
+
+----------------------------------------------------------
+5.1 UserRepository 用户仓库
+----------------------------------------------------------
+
+位置：data/repository/UserRepository.kt
+
+interface UserRepository {
+    
+    // 网络请求
+    suspend fun login(request: LoginRequest): NetworkResult<LoginResponse>
+    suspend fun register(request: RegisterRequest): NetworkResult<UserInfo>
+    suspend fun logout(): NetworkResult<Unit>
+    suspend fun getUserInfo(): NetworkResult<UserInfo>
+    suspend fun checkUsername(username: String): NetworkResult<Boolean>
+    
+    // 本地缓存
+    suspend fun saveUser(user: UserEntity)
+    suspend fun getUser(userId: Long): UserEntity?
+    fun observeUser(userId: Long): Flow<UserEntity?>
+    suspend fun deleteUser(userId: Long)
+}
+
+// 实现类：UserRepositoryImpl
+@Singleton
+class UserRepositoryImpl @Inject constructor(
+    private val userApi: UserApi,
+    private val userDao: UserDao
+) : UserRepository
+
+----------------------------------------------------------
+5.2 ConversationRepository 会话仓库
+----------------------------------------------------------
+
+位置：data/repository/ConversationRepository.kt
+
+interface ConversationRepository {
+    
+    // ========== 基础查询 ==========
+    
+    suspend fun getConversation(id: Long): ConversationEntity?
+    suspend fun getConversationByTarget(userId: Long, targetId: Long, chatType: Int): ConversationEntity?
+    suspend fun getConversationsByIds(ids: List<Long>): List<ConversationEntity>
+    
+    // ========== 会话列表 ==========
+    
+    suspend fun getConversations(userId: Long): List<ConversationEntity>
+    fun observeConversations(userId: Long): Flow<List<ConversationEntity>>
+    suspend fun getTopConversations(userId: Long): List<ConversationEntity>
+    fun observeTopConversations(userId: Long): Flow<List<ConversationEntity>>
+    
+    // ========== 未读消息管理 ==========
+    
+    suspend fun getTotalUnreadCount(userId: Long): Int
+    fun observeTotalUnreadCount(userId: Long): Flow<Int>
+    suspend fun getUnreadConversations(userId: Long): List<ConversationEntity>
+    fun observeUnreadConversations(userId: Long): Flow<List<ConversationEntity>>
+    suspend fun getUnreadConversationCount(userId: Long): Int
+    fun observeUnreadConversationCount(userId: Long): Flow<Int>
+    
+    // ========== 保存操作 ==========
+    
+    suspend fun saveConversation(conversation: ConversationEntity): Long
+    suspend fun saveConversations(conversations: List<ConversationEntity>)
+    suspend fun updateConversation(conversation: ConversationEntity)
+    suspend fun insertOrUpdate(conversation: ConversationEntity)
+    
+    // ========== 未读计数操作 ==========
+    
+    suspend fun clearUnread(id: Long)
+    suspend fun clearAllUnread(userId: Long)
+    suspend fun increaseUnread(id: Long)
+    suspend fun setUnreadCount(id: Long, count: Int)
+    
+    // ========== 会话设置 ==========
+    
+    suspend fun setTop(id: Long, isTop: Boolean)
+    suspend fun setMute(id: Long, isMute: Boolean)
+    suspend fun updateLastMessage(id: Long, lastMsgId: Long?, lastMsgContent: String?, lastMsgTime: Long?, updateTime: Long)
+    
+    // ========== 删除操作 ==========
+    
+    suspend fun deleteConversation(id: Long)
+    suspend fun deleteAllConversations(userId: Long)
+}
+
+----------------------------------------------------------
+5.3 MessageRepository 消息仓库
+----------------------------------------------------------
+
+位置：data/repository/MessageRepository.kt
+
+interface MessageRepository {
+    
+    // ========== 基础操作 ==========
+    
+    suspend fun getMessage(id: Long): MessageEntity?
+    suspend fun getMessagesByIds(ids: List<Long>): List<MessageEntity>
+    
+    // ========== 私聊消息 ==========
+    
+    suspend fun getPrivateMessages(currentUserId: Long, targetId: Long, limit: Int, offset: Int): List<MessageEntity>
+    fun observePrivateMessages(currentUserId: Long, targetId: Long): Flow<List<MessageEntity>>
+    suspend fun getLastPrivateMessage(currentUserId: Long, targetId: Long): MessageEntity?
+    suspend fun getPrivateMessageCount(currentUserId: Long, targetId: Long): Int
+    fun observePrivateMessageCount(currentUserId: Long, targetId: Long): Flow<Int>
+    
+    // ========== 群聊消息 ==========
+    
+    suspend fun getGroupMessages(groupId: Long, limit: Int, offset: Int): List<MessageEntity>
+    fun observeGroupMessages(groupId: Long): Flow<List<MessageEntity>>
+    suspend fun getLastGroupMessage(groupId: Long): MessageEntity?
+    
+    // ========== 未读消息 ==========
+    
+    suspend fun getUnreadCount(currentUserId: Long, targetId: Long): Int
+    fun observeUnreadCount(currentUserId: Long, targetId: Long): Flow<Int>
+    suspend fun markAllAsRead(currentUserId: Long, targetId: Long)
+    suspend fun markAsReadByIds(ids: List<Long>)
+    
+    // ========== 保存操作 ==========
+    
+    suspend fun saveMessage(message: MessageEntity): Long
+    suspend fun saveMessages(messages: List<MessageEntity>)
+    suspend fun updateMessage(message: MessageEntity)
+    
+    // ========== 状态更新 ==========
+    
+    suspend fun markAsRecalled(id: Long)
+    suspend fun updateSendStatus(id: Long, status: Int)
+    
+    // ========== 删除操作 ==========
+    
+    suspend fun deleteMessage(id: Long)
+    suspend fun deletePrivateMessages(currentUserId: Long, targetId: Long)
+    suspend fun deleteGroupMessages(groupId: Long)
+    suspend fun deleteOldMessages(beforeTimestamp: Long): Int
+    suspend fun deleteAllMessages()
+}
+
+==========================================================
+六、依赖注入配置
+==========================================================
+
+----------------------------------------------------------
+6.1 DatabaseModule
+----------------------------------------------------------
+
+位置：di/DatabaseModule.kt
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideDatabase(context: Context): ChatDatabase {
+        return Room.databaseBuilder(context, ChatDatabase::class.java, "chat_db")
+            .fallbackToDestructiveMigration()
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideUserDao(database: ChatDatabase): UserDao
+    
+    @Provides
+    @Singleton
+    fun provideConversationDao(database: ChatDatabase): ConversationDao
+    
+    @Provides
+    @Singleton
+    fun provideMessageDao(database: ChatDatabase): MessageDao
+}
+
+----------------------------------------------------------
+6.2 NetworkModule
+----------------------------------------------------------
+
+位置：di/NetworkModule.kt
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+
+    @Provides
+    @Singleton
+    fun provideJson(): Json
+
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit
+
+    @Provides
+    @Singleton
+    fun provideUserApi(retrofit: Retrofit): UserApi
+}
+
+----------------------------------------------------------
+6.3 RepositoryModule
+----------------------------------------------------------
+
+位置：di/RepositoryModule.kt
+
+@Module
+@InstallIn(SingletonComponent::class)
+object RepositoryModule {
+
+    @Provides
+    @Singleton
+    fun provideUserRepository(userApi: UserApi, userDao: UserDao): UserRepository
+
+    @Provides
+    @Singleton
+    fun provideConversationRepository(conversationDao: ConversationDao): ConversationRepository
+
+    @Provides
+    @Singleton
+    fun provideMessageRepository(messageDao: MessageDao): MessageRepository
+}
+
+==========================================================
+七、使用示例
+==========================================================
+
+----------------------------------------------------------
+7.1 ViewModel中使用协程
+----------------------------------------------------------
+
+@HiltViewModel
+class MessageViewModel @Inject constructor(
+    private val conversationRepository: ConversationRepository,
+    private val messageRepository: MessageRepository,
+    private val userManager: UserManager
+) : BaseViewModel() {
+
+    private val _conversations = MutableStateFlow<List<ConversationEntity>>(emptyList())
+    val conversations: StateFlow<List<ConversationEntity>> = _conversations.asStateFlow()
+
+    init {
+        loadConversations()
+    }
+
+    // 方式一：launch - 基础协程启动
+    private fun loadConversations() {
+        launch {
+            userManager.userId?.let { userId ->
+                conversationRepository.observeConversations(userId)
+                    .collect { _conversations.value = it }
+            }
+        }
+    }
+
+    // 方式二：launchWithLoading - 带加载状态
+    fun refresh() {
+        launchWithLoading {
+            val userId = userManager.userId ?: return@launchWithLoading
+            _conversations.value = conversationRepository.getConversations(userId)
+        }
+    }
+
+    // 方式三：launchWithRetry - 带重试
+    fun sendMessage(content: String, targetId: Long) {
+        launchWithRetry(times = 3) {
+            // 发送消息逻辑
+        }
+    }
+
+    // 方式四：collectIn - 收集Flow
+    fun observeUnreadCount() {
+        userManager.userId?.let { userId ->
+            conversationRepository.observeTotalUnreadCount(userId)
+                .collectIn { count -> updateBadge(count) }
+        }
+    }
+}
+
+----------------------------------------------------------
+7.2 Compose中观察数据
+----------------------------------------------------------
+
+@Composable
+fun ConversationList(
+    viewModel: MessageViewModel = hiltViewModel()
+) {
+    val conversations by viewModel.conversations.collectAsStateWithLifecycle()
+    
+    LazyColumn {
+        items(conversations) { conversation ->
+            ConversationItem(conversation)
+        }
+    }
+}
+
+----------------------------------------------------------
+7.3 协程工具使用
+----------------------------------------------------------
+
+// 重试机制
+retry(times = 3) { api.call() }
+
+// 并行执行
+val (user, messages) = parallel(
+    { userRepository.getUser() },
+    { messageRepository.getMessages() }
+) { u, m -> Pair(u, m) }
+
+// 批量处理
+messages.processInParallel { saveMessage(it) }
+
+// 线程切换
+val data = withIO { readFromDatabase() }
+withMain { updateUI(data) }
+
+----------------------------------------------------------
+7.4 Flow扩展使用
+----------------------------------------------------------
+
+// 防抖搜索
+searchFlow
+    .debounce(300)
+    .mapLatest { query -> searchApi.search(query) }
+
+// 节流
+userActions
+    .throttleFirst(1000)
+    .collect { handleAction(it) }
+
+// 网络请求+缓存
+flowFromNetworkAndCache(
+    networkCall = { api.getData() },
+    cacheCall = { dao.getData() },
+    saveToCache = { dao.save(it) }
+)
+
+==========================================================
+文档修订历史
+==========================================================
+2026-03-31 v1.0 创建初稿

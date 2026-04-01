@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主题色 -->
+    <color name="primary">#07C160</color>
+    <color name="primary_dark">#06AD56</color>
+    <color name="primary_light">#E8F8EE</color>
+    <color name="accent">#07C160</color>
+    
+    <!-- 基础色 -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+    
+    <!-- 文字颜色 -->
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#666666</color>
+    <color name="text_hint">#999999</color>
+    <color name="text_disable">#CCCCCC</color>
+    
+    <!-- 背景色 -->
+    <color name="bg_page">#F5F5F5</color>
+    <color name="bg_white">#FFFFFF</color>
+    <color name="bg_gray">#F0F0F0</color>
+    
+    <!-- 分割线 -->
+    <color name="divider">#E5E5E5</color>
+    
+    <!-- 底部导航颜色 -->
+    <color name="nav_selected">#07C160</color>
+    <color name="nav_unselected">#999999</color>
+</resources>

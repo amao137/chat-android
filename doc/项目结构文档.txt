@@ -1,0 +1,250 @@
+聊天客户端项目结构文档
+============================
+版本：v1.0
+日期：2026-03-31
+
+==========================================================
+一、项目目录结构
+==========================================================
+
+chat-android/
+│
+├── build.gradle.kts              # 项目级构建配置
+├── settings.gradle.kts           # 项目设置
+├── gradle.properties             # Gradle属性配置
+│
+├── app/                          # 主应用模块
+│   │
+│   ├── build.gradle.kts          # 模块构建配置
+│   ├── proguard-rules.pro        # 混淆规则
+│   │
+│   └── src/main/
+│       │
+│       ├── AndroidManifest.xml   # 清单文件
+│       │
+│       ├── java/com/chat/app/
+│       │   │
+│       │   ├── ChatApplication.kt    # Application类
+│       │   │
+│       │   ├── common/               # ========== 公共模块 ==========
+│       │   │   │
+│       │   │   ├── base/             # 基础类
+│       │   │   │   ├── BaseActivity.kt       # Activity基类
+│       │   │   │   ├── BaseFragment.kt       # Fragment基类
+│       │   │   │   └── BaseViewModel.kt      # ViewModel基类
+│       │   │   │
+│       │   │   ├── network/          # 网络层
+│       │   │   │   ├── ApiResponse.kt        # 统一响应体
+│       │   │   │   ├── NetworkResult.kt      # 网络结果封装
+│       │   │   │   ├── NetworkClient.kt      # 网络客户端
+│       │   │   │   ├── NetworkExt.kt         # 网络扩展函数
+│       │   │   │   └── UserApi.kt            # 用户API接口
+│       │   │   │
+│       │   │   ├── image/            # 图片加载
+│       │   │   │   ├── ImageLoader.kt        # Coil封装
+│       │   │   │   └── RoundedCornersTransformation.kt
+│       │   │   │
+│       │   │   ├── utils/            # 工具类
+│       │   │   │   ├── StringUtils.kt        # 字符串处理
+│       │   │   │   ├── TimeUtils.kt          # 时间处理
+│       │   │   │   ├── UIUtils.kt            # UI工具
+│       │   │   │   ├── SPUtils.kt            # SharedPreferences
+│       │   │   │   ├── PermissionUtils.kt    # 权限管理
+│       │   │   │   └── JsonUtils.kt          # JSON序列化
+│       │   │   │
+│       │   │   ├── event/            # 事件总线
+│       │   │   │   ├── EventBus.kt           # 事件总线
+│       │   │   │   ├── WsEvent.kt            # WebSocket事件
+│       │   │   │   └── Events.kt             # 业务事件定义
+│       │   │   │
+│       │   │   ├── push/             # 消息推送
+│       │   │   │   ├── WsMessage.kt          # WebSocket消息协议
+│       │   │   │   └── WebSocketManager.kt   # WebSocket管理器
+│       │   │   │
+│       │   │   └── router/           # 路由
+│       │   │       ├── Router.kt             # 路由管理器
+│       │   │       ├── RouteBuilder.kt       # 路由构建器
+│       │   │       └── RoutePath.kt          # 路由路径常量
+│       │   │
+│       │   ├── data/                 # ========== 数据层 ==========
+│       │   │   │
+│       │   │   ├── model/            # 数据模型
+│       │   │   │   ├── UserInfo.kt            # 用户信息
+│       │   │   │   ├── Message.kt             # 消息模型
+│       │   │   │   └── Conversation.kt        # 会话模型
+│       │   │   │
+│       │   │   ├── local/            # 本地数据
+│       │   │   │   ├── db/
+│       │   │   │   │   └── ChatDatabase.kt    # Room数据库
+│       │   │   │   ├── dao/
+│       │   │   │   │   ├── UserDao.kt         # 用户DAO
+│       │   │   │   │   ├── ConversationDao.kt # 会话DAO
+│       │   │   │   │   └── MessageDao.kt      # 消息DAO
+│       │   │   │   └── entity/
+│       │   │   │       ├── UserEntity.kt      # 用户实体
+│       │   │   │       ├── ConversationEntity.kt
+│       │   │   │       └── MessageEntity.kt
+│       │   │   │
+│       │   │   └── repository/       # 数据仓库
+│       │   │       ├── UserRepository.kt      # 用户仓库接口
+│       │   │       ├── UserRepositoryImpl.kt  # 用户仓库实现
+│       │   │       ├── ConversationRepository.kt
+│       │   │       └── MessageRepository.kt
+│       │   │
+│       │   ├── di/                   # ========== 依赖注入 ==========
+│       │   │   ├── DatabaseModule.kt         # 数据库模块
+│       │   │   ├── NetworkModule.kt          # 网络模块
+│       │   │   ├── RepositoryModule.kt       # 仓库模块
+│       │   │   └── ManagerModule.kt          # 管理器模块
+│       │   │
+│       │   ├── manager/              # ========== 管理器 ==========
+│       │   │   └── UserManager.kt            # 用户状态管理
+│       │   │
+│       │   └── ui/                   # ========== UI层 ==========
+│       │       │
+│       │       ├── theme/            # Compose主题
+│       │       │   ├── Color.kt              # 颜色定义
+│       │       │   ├── Theme.kt              # 主题配置
+│       │       │   ├── Typography.kt         # 字体样式
+│       │       │   ├── Shape.kt              # 形状定义
+│       │       │   └── Dimens.kt             # 尺寸常量
+│       │       │
+│       │       ├── components/       # Compose组件
+│       │       │   ├── Button.kt             # 按钮组件
+│       │       │   ├── TextField.kt          # 输入框组件
+│       │       │   ├── Avatar.kt             # 头像组件
+│       │       │   ├── TopBar.kt             # 标题栏组件
+│       │       │   └── State.kt              # 状态组件
+│       │       │
+│       │       ├── auth/             # 登录注册模块
+│       │       │   ├── LoginActivity.kt
+│       │       │   ├── LoginViewModel.kt
+│       │       │   ├── RegisterActivity.kt
+│       │       │   └── RegisterViewModel.kt
+│       │       │
+│       │       ├── message/          # 消息模块
+│       │       │   └── MessageFragment.kt
+│       │       │
+│       │       ├── contacts/         # 通讯录模块
+│       │       │   └── ContactsFragment.kt
+│       │       │
+│       │       ├── discover/         # 发现模块
+│       │       │   └── DiscoverFragment.kt
+│       │       │
+│       │       └── profile/          # 个人中心模块
+│       │           ├── ProfileFragment.kt
+│       │           ├── EditProfileActivity.kt
+│       │           ├── SettingsActivity.kt
+│       │           └── AboutActivity.kt
+│       │
+│       └── res/                      # 资源文件
+│           ├── layout/               # 布局文件
+│           ├── drawable/             # 图片资源
+│           ├── menu/                 # 菜单资源
+│           ├── navigation/           # 导航图
+│           ├── values/               # 值资源
+│           │   ├── colors.xml        # 颜色
+│           │   ├── strings.xml       # 字符串
+│           │   └── themes.xml        # 主题
+│           └── mipmap/               # 应用图标
+│
+└── doc/                          # 文档目录
+    ├── 技术文档.txt
+    ├── 项目结构文档.txt
+    ├── 开发进度汇总.txt
+    ├── 公共组件文档.txt
+    ├── UI组件文档.txt
+    └── 数据层文档.txt
+
+==========================================================
+二、模块职责说明
+==========================================================
+
+----------------------------------------------------------
+2.1 common 公共模块
+----------------------------------------------------------
+
+| 子模块          | 职责                              |
+|-----------------|-----------------------------------|
+| base            | 提供Activity/Fragment/ViewModel基类 |
+| network         | 网络请求封装，统一错误处理          |
+| image           | 图片加载，支持头像/圆角/缓存        |
+| utils           | 字符串/时间/UI/权限等工具类         |
+| event           | 事件总线，跨组件通信               |
+| push            | WebSocket推送，消息接收            |
+| router          | 页面路由，统一跳转管理             |
+
+----------------------------------------------------------
+2.2 data 数据模块
+----------------------------------------------------------
+
+| 子模块          | 职责                              |
+|-----------------|-----------------------------------|
+| model           | 数据模型定义，与服务器协议对应      |
+| local/db        | Room数据库定义                    |
+| local/dao       | 数据访问对象，SQL操作             |
+| local/entity    | 数据库实体类                      |
+| repository      | 数据仓库，统一数据来源             |
+
+----------------------------------------------------------
+2.3 di 依赖注入模块
+----------------------------------------------------------
+
+| 模块            | 职责                              |
+|-----------------|-----------------------------------|
+| DatabaseModule  | 注入Room数据库和DAO               |
+| NetworkModule   | 注入Retrofit、OkHttp、API接口     |
+| RepositoryModule| 注入Repository                   |
+| ManagerModule   | 注入管理器类                      |
+
+----------------------------------------------------------
+2.4 ui 界面模块
+----------------------------------------------------------
+
+| 子模块          | 职责                              |
+|-----------------|-----------------------------------|
+| theme           | Compose主题配置                   |
+| components      | 通用Compose组件                   |
+| auth            | 登录注册功能                      |
+| message         | 消息列表、聊天功能                |
+| contacts        | 通讯录、好友、群组                |
+| discover        | 发现功能                          |
+| profile         | 个人中心、设置                    |
+
+==========================================================
+三、文件命名规范
+==========================================================
+
+----------------------------------------------------------
+3.1 类文件命名
+----------------------------------------------------------
+
+| 类型            | 命名规则                | 示例                    |
+|-----------------|-------------------------|-------------------------|
+| Activity        | XxxActivity             | LoginActivity           |
+| Fragment        | XxxFragment             | MessageFragment         |
+| ViewModel       | XxxViewModel            | LoginViewModel          |
+| Repository      | XxxRepository / Impl    | UserRepositoryImpl      |
+| Dao             | XxxDao                  | UserDao                 |
+| Entity          | XxxEntity               | MessageEntity           |
+| Model           | Xxx                     | UserInfo                |
+| Utils           | XxxUtils                | StringUtils             |
+| Manager         | XxxManager              | UserManager             |
+| Module(Hilt)    | XxxModule               | NetworkModule           |
+
+----------------------------------------------------------
+3.2 资源文件命名
+----------------------------------------------------------
+
+| 类型            | 命名规则                | 示例                    |
+|-----------------|-------------------------|-------------------------|
+| layout          | activity_xxx.xml        | activity_login.xml      |
+| layout(Fragment)| fragment_xxx.xml        | fragment_message.xml    |
+| drawable        | ic_xxx                  | ic_avatar_default       |
+| menu            | xxx_menu.xml            | bottom_nav_menu.xml     |
+| navigation      | xxx_nav.xml             | nav_graph.xml           |
+
+==========================================================
+文档修订历史
+==========================================================
+2026-03-31 v1.0 创建初稿
